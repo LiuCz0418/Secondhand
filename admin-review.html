@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>商品审核后台</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f0f2f5;
+      --surface: #ffffff;
+      --border: #e8eaed;
+      --text: #1a1a2e;
+      --text-muted: #888;
+      --accent: #ff6b35;
+      --accent-soft: #fff3ee;
+      --green: #00b96b;
+      --green-soft: #edfaf3;
+      --red: #ff4d4f;
+      --red-soft: #fff1f0;
+      --orange: #fa8c16;
+      --orange-soft: #fff7e6;
+      --shadow: 0 2px 12px rgba(0,0,0,0.06);
+      --radius: 12px;
+    }
+
+    body {
+      font-family: 'Noto Sans SC', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* Header */
+    .header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 40px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: var(--shadow);
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-icon {
+      width: 36px;
+      height: 36px;
+      background: var(--accent);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 18px;
+    }
+
+    .header h1 {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .header-badge {
+      background: var(--orange-soft);
+      color: var(--orange);
+      border: 1px solid #ffd591;
+      border-radius: 20px;
+      padding: 3px 12px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    /* Main */
+    .main {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 32px 24px;
+    }
+
+    /* Stats bar */
+    .stats-bar {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      flex: 1;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+
+    .stat-label {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-size: 28px;
+      font-weight: 700;
+    }
+
+    .stat-card.pending .stat-value { color: var(--orange); }
+    .stat-card.approved .stat-value { color: var(--green); }
+    .stat-card.rejected .stat-value { color: var(--red); }
+
+    /* Section title */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--orange);
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(1.3); }
+    }
+
+    .refresh-btn {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 16px;
+      font-size: 13px;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+
+    .refresh-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Card list */
+    .card-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .product-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: flex;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .product-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+    }
+
+    .product-card.exiting {
+      animation: slideOut 0.3s ease forwards;
+    }
+
+    @keyframes slideOut {
+      to { opacity: 0; transform: translateX(40px); max-height: 0; margin: 0; padding: 0; }
+    }
+
+    /* Left color strip */
+    .card-strip {
+      width: 4px;
+      background: var(--orange);
+      flex-shrink: 0;
+    }
+
+    .card-img {
+      width: 140px;
+      height: 140px;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    .card-img-placeholder {
+      width: 140px;
+      height: 140px;
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      font-size: 36px;
+      flex-shrink: 0;
+    }
+
+    .card-body {
+      flex: 1;
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+    }
+
+    .card-info { flex: 1; }
+
+    .card-name {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 6px;
+      line-height: 1.4;
+    }
+
+    .card-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.6;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .card-meta {
+      display: flex;
+      gap: 16px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .meta-item {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .card-price {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    .card-id {
+      font-size: 11px;
+      color: #bbb;
+      text-align: right;
+      margin-top: 4px;
+    }
+
+    /* Actions */
+    .card-actions {
+      display: flex;
+      gap: 10px;
+      padding: 16px 24px;
+      border-left: 1px solid var(--border);
+      flex-direction: column;
+      justify-content: center;
+      width: 140px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      padding: 10px 0;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: inherit;
+      width: 100%;
+      text-align: center;
+    }
+
+    .btn-approve {
+      background: var(--green-soft);
+      color: var(--green);
+      border: 1px solid #b7eb8f;
+    }
+
+    .btn-approve:hover {
+      background: var(--green);
+      color: white;
+      border-color: var(--green);
+    }
+
+    .btn-reject {
+      background: var(--red-soft);
+      color: var(--red);
+      border: 1px solid #ffccc7;
+    }
+
+    .btn-reject:hover {
+      background: var(--red);
+      color: white;
+      border-color: var(--red);
+    }
+
+    /* Empty state */
+    .empty-state {
+      text-align: center;
+      padding: 80px 0;
+      color: var(--text-muted);
+    }
+
+    .empty-icon {
+      font-size: 64px;
+      margin-bottom: 16px;
+    }
+
+    .empty-text {
+      font-size: 16px;
+      font-weight: 500;
+    }
+
+    .empty-sub {
+      font-size: 13px;
+      margin-top: 6px;
+    }
+
+    /* Loading */
+    .loading-state {
+      text-align: center;
+      padding: 80px 0;
+      color: var(--text-muted);
+    }
+
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 16px;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+
+    .modal-overlay.active {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .modal {
+      background: var(--surface);
+      border-radius: 16px;
+      padding: 32px;
+      width: 440px;
+      max-width: 90vw;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+      transform: scale(0.95);
+      transition: transform 0.2s;
+    }
+
+    .modal-overlay.active .modal {
+      transform: scale(1);
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .modal-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+    }
+
+    .modal-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+
+    .modal-textarea {
+      width: 100%;
+      height: 100px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 14px;
+      font-family: inherit;
+      resize: none;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .modal-textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .modal-cancel {
+      flex: 1;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: none;
+      font-size: 14px;
+      cursor: pointer;
+      font-family: inherit;
+      color: var(--text-muted);
+      transition: all 0.2s;
+    }
+
+    .modal-cancel:hover { border-color: var(--text-muted); color: var(--text); }
+
+    .modal-confirm {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      background: var(--red);
+      color: white;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: opacity 0.2s;
+    }
+
+    .modal-confirm:hover { opacity: 0.85; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 32px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1a1a2e;
+      color: white;
+      padding: 12px 24px;
+      border-radius: 30px;
+      font-size: 14px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.3s;
+      z-index: 2000;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .toast.success { background: var(--green); }
+    .toast.error { background: var(--red); }
+  </style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-left">
+    <div class="logo-icon">🛡</div>
+    <h1>商品审核后台</h1>
+  </div>
+  <span class="header-badge" id="pendingBadge">待审核 0 件</span>
+</header>
+
+<main class="main">
+
+  <div class="stats-bar">
+    <div class="stat-card pending">
+      <div class="stat-label">待审核</div>
+      <div class="stat-value" id="statPending">—</div>
+    </div>
+    <div class="stat-card approved">
+      <div class="stat-label">本次已通过</div>
+      <div class="stat-value" id="statApproved">0</div>
+    </div>
+    <div class="stat-card rejected">
+      <div class="stat-label">本次已拒绝</div>
+      <div class="stat-value" id="statRejected">0</div>
+    </div>
+  </div>
+
+  <div class="section-header">
+    <div class="section-title">
+      <div class="dot"></div>
+      待审核商品列表
+    </div>
+    <button class="refresh-btn" onclick="loadProducts()">↻ 刷新</button>
+  </div>
+
+  <div id="content" class="card-list"></div>
+</main>
+
+<!-- 拒绝理由弹窗 -->
+<div class="modal-overlay" id="rejectModal">
+  <div class="modal">
+    <div class="modal-title">📋 填写拒绝原因</div>
+    <div class="modal-sub" id="rejectModalSub">请说明拒绝理由，将通知给发布者</div>
+    <div class="modal-label">拒绝原因</div>
+    <textarea class="modal-textarea" id="rejectReason" placeholder="例如：商品描述含有违规内容、图片不清晰等..."></textarea>
+    <div class="modal-actions">
+      <button class="modal-cancel" onclick="closeRejectModal()">取消</button>
+      <button class="modal-confirm" onclick="confirmReject()">确认拒绝</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const API = 'http://localhost:8080';
+  let pendingProductId = null;
+  let approvedCount = 0;
+  let rejectedCount = 0;
+  let products = [];
+
+  async function loadProducts() {
+    const content = document.getElementById('content');
+    content.innerHTML = `
+      <div class="loading-state">
+        <div class="spinner"></div>
+        <div>加载中...</div>
+      </div>`;
+
+    try {
+      const res = await fetch(`${API}/api/admin/products/pending?page=0&size=50`);
+      const json = await res.json();
+      products = (json.data && json.data.content) || [];
+
+      updateStats(products.length);
+      renderProducts(products);
+    } catch (e) {
+      content.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-icon">⚠️</div>
+          <div class="empty-text">无法连接后端服务</div>
+          <div class="empty-sub">请确认后端已启动（localhost:8080）</div>
+        </div>`;
+    }
+  }
+
+  function updateStats(pending) {
+    document.getElementById('statPending').textContent = pending;
+    document.getElementById('pendingBadge').textContent = `待审核 ${pending} 件`;
+    document.getElementById('statApproved').textContent = approvedCount;
+    document.getElementById('statRejected').textContent = rejectedCount;
+  }
+
+  function renderProducts(list) {
+    const content = document.getElementById('content');
+    if (list.length === 0) {
+      content.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-icon">✅</div>
+          <div class="empty-text">暂无待审核商品</div>
+          <div class="empty-sub">所有商品均已处理完毕</div>
+        </div>`;
+      return;
+    }
+
+    content.innerHTML = list.map(p => {
+      const imgSrc = p.imageUrl
+        ? `${API}/${p.imageUrl.startsWith('/') ? p.imageUrl.slice(1) : p.imageUrl}`
+        : null;
+
+      const imgEl = imgSrc
+        ? `<img class="card-img" src="${imgSrc}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" alt="">`
+        : '';
+      const placeholderEl = `<div class="card-img-placeholder" style="${imgSrc ? 'display:none' : ''}">📦</div>`;
+
+      const seller = p.seller ? (p.seller.nickname || p.seller.username || '未知') : '未知';
+      const category = p.category ? p.category.name : '未分类';
+      const time = p.createdAt ? p.createdAt.substring(0, 16) : '';
+
+      return `
+        <div class="product-card" id="card-${p.id}">
+          <div class="card-strip"></div>
+          ${imgEl}${placeholderEl}
+          <div class="card-body">
+            <div class="card-top">
+              <div class="card-info">
+                <div class="card-name">${escHtml(p.name)}</div>
+                <div class="card-desc">${escHtml(p.description || '暂无描述')}</div>
+                <div class="card-meta">
+                  <span class="meta-item">👤 ${escHtml(seller)}</span>
+                  <span class="meta-item">🏷 ${escHtml(category)}</span>
+                  ${time ? `<span class="meta-item">🕐 ${time}</span>` : ''}
+                  ${p.location ? `<span class="meta-item">📍 ${escHtml(p.location)}</span>` : ''}
+                </div>
+              </div>
+              <div>
+                <div class="card-price">¥${p.price}</div>
+                <div class="card-id">ID: ${p.id}</div>
+              </div>
+            </div>
+          </div>
+          <div class="card-actions">
+            <button class="btn btn-approve" onclick="approve(${p.id})">✓ 通过</button>
+            <button class="btn btn-reject" onclick="openRejectModal(${p.id}, '${escHtml(p.name)}')">✕ 拒绝</button>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  async function approve(id) {
+    try {
+      const res = await fetch(`${API}/api/admin/products/${id}/review`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ approved: true, rejectReason: null })
+      });
+      const json = await res.json();
+      if (json.code === 200) {
+        approvedCount++;
+        removeCard(id);
+        showToast('✅ 审核通过，商品已上架', 'success');
+        updateStats(products.filter(p => p.id !== id).length);
+        products = products.filter(p => p.id !== id);
+      } else {
+        showToast('操作失败：' + json.message, 'error');
+      }
+    } catch (e) {
+      showToast('网络错误，请重试', 'error');
+    }
+  }
+
+  function openRejectModal(id, name) {
+    pendingProductId = id;
+    document.getElementById('rejectModalSub').textContent = `商品：${name}`;
+    document.getElementById('rejectReason').value = '';
+    document.getElementById('rejectModal').classList.add('active');
+  }
+
+  function closeRejectModal() {
+    document.getElementById('rejectModal').classList.remove('active');
+    pendingProductId = null;
+  }
+
+  async function confirmReject() {
+    const reason = document.getElementById('rejectReason').value.trim();
+    if (!reason) {
+      document.getElementById('rejectReason').focus();
+      document.getElementById('rejectReason').style.borderColor = 'var(--red)';
+      return;
+    }
+    document.getElementById('rejectReason').style.borderColor = '';
+
+    try {
+      const res = await fetch(`${API}/api/admin/products/${pendingProductId}/review`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ approved: false, rejectReason: reason })
+      });
+      const json = await res.json();
+      if (json.code === 200) {
+        rejectedCount++;
+        removeCard(pendingProductId);
+        products = products.filter(p => p.id !== pendingProductId);
+        updateStats(products.length);
+        closeRejectModal();
+        showToast('🚫 已拒绝，已通知发布者', 'error');
+      } else {
+        showToast('操作失败：' + json.message, 'error');
+      }
+    } catch (e) {
+      showToast('网络错误，请重试', 'error');
+    }
+  }
+
+  function removeCard(id) {
+    const card = document.getElementById(`card-${id}`);
+    if (card) {
+      card.classList.add('exiting');
+      setTimeout(() => {
+        card.remove();
+        if (products.length === 0) {
+          document.getElementById('content').innerHTML = `
+            <div class="empty-state">
+              <div class="empty-icon">✅</div>
+              <div class="empty-text">所有商品已处理完毕</div>
+              <div class="empty-sub">干得漂亮！</div>
+            </div>`;
+        }
+      }, 300);
+    }
+  }
+
+  function showToast(msg, type = '') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = `toast ${type} show`;
+    setTimeout(() => t.className = 'toast', 2500);
+  }
+
+  function escHtml(str) {
+    if (!str) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  // 点击遮罩关闭弹窗
+  document.getElementById('rejectModal').addEventListener('click', function(e) {
+    if (e.target === this) closeRejectModal();
+  });
+
+  // 初始加载
+  loadProducts();
+</script>
+</body>
+</html>
